@@ -71,6 +71,9 @@ So "confirmed" comes from two places, in this order:
 **A. Discovery coverage (now, model-first).**
 1. Source registry fields on `Source` — shipped. Modeling statuses are CLEARED so ingest is not warned off.
 2. A coverage harness. For one week of real transfer news, compare today's feeds with NewsAPI.ai and Mediastack free tiers. Report by language and outlet.
+   - Run with `npm run coverage:snapshot -w backend` (RSS each run; NewsAPI.ai per finished UTC day; Mediastack once a day) and `npm run coverage:report -w backend -- --from <day> --to <day>`.
+   - Data goes outside the repo, to `~/Library/Application Support/gallia/coverage/`: headline, URL, host, language and time only, no bodies.
+   - NewsAPI.ai free tier: 1 token per page of 100 and at most 15 keywords per query. English queries are limited to `dmoz/Sports/Soccer` (German was tried too, but the category left 3 articles a day), otherwise US college "transfer portal" stories fill the page cap. About 15 tokens a day.
 3. Keep Google News + publisher RSS while they still add unique finds. Vendor choice and public-feed cutover wait until a launch decision.
 
 Owner first: create free accounts at NewsAPI.ai and Mediastack and store the keys in the Keychain. Keys are never kept in files.
