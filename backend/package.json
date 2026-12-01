@@ -19,7 +19,9 @@
     "filings:dry-run-amf": "tsx src/scripts/dryRunAmfFilings.ts",
     "filings:dry-run-juventus": "tsx src/scripts/dryRunJuventusFilings.ts",
     "filings:dry-run-sec": "tsx src/scripts/dryRunSecFilings.ts",
-    "filings:ingest": "tsx src/scripts/ingestFilings.ts"
+    "filings:ingest": "tsx src/scripts/ingestFilings.ts",
+    "coverage:snapshot": "tsx src/scripts/coverageHarness.ts snapshot",
+    "coverage:report": "tsx src/scripts/coverageHarness.ts report"
   },
   "dependencies": {
     "@prisma/client": "^5.10.2",
