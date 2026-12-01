@@ -12,10 +12,14 @@ vi.mock('./juventus.js', () => ({
 vi.mock('./dkOam.js', () => ({
   fetchDkFacts: vi.fn(),
 }))
+vi.mock('./secEdgar.js', () => ({
+  fetchSecFacts: vi.fn(),
+}))
 
 import { fetchAmfFacts } from './amfFrance.js'
 import { fetchDkFacts } from './dkOam.js'
 import { fetchJuventusAnnouncements } from './juventus.js'
+import { fetchSecFacts } from './secEdgar.js'
 
 function baseFact(over: Partial<ExtractedTransferFact> = {}): ExtractedTransferFact {
   return {
@@ -161,5 +165,22 @@ describe('runListedClubFilingsIngest', () => {
     expect(fetchAmfFacts).not.toHaveBeenCalled()
     expect(fetchJuventusAnnouncements).not.toHaveBeenCalled()
     expect(fetchDkFacts).not.toHaveBeenCalled()
+  })
+})
+
+describe('runListedClubFilingsIngest and SEC EDGAR', () => {
+  const others = { skipAmf: true, skipJuventus: true, skipDk: true }
+
+  it('leaves SEC EDGAR alone unless it is switched on', async () => {
+    vi.mocked(fetchSecFacts).mockReset()
+    await runListedClubFilingsIngest(mockDb([]) as never, others)
+    expect(fetchSecFacts).not.toHaveBeenCalled()
+  })
+
+  it('ingests SEC facts when switched on', async () => {
+    const fact = baseFact({ portal: 'manchester_united', direction: 'acquisition', feeAmount: null, feeStatus: 'unknown' })
+    vi.mocked(fetchSecFacts).mockResolvedValue({ announcements: [announcementOf(fact)], facts: [fact], failures: [] })
+    const summary = await runListedClubFilingsIngest(mockDb([]) as never, { ...others, includeSec: true })
+    expect(summary.byPortal.manchester_united).toMatchObject({ facts: 1, unmatched: 1 })
   })
 })

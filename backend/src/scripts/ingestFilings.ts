@@ -3,6 +3,7 @@
  * Idempotent. Usage:
  *   npm run filings:ingest
  *   npm run filings:ingest -- --skip-juventus
+ *   npm run filings:ingest -- --include-sec
  *   npm run filings:ingest -- --amf-since 2025-06-01
  */
 import { PrismaClient } from '@prisma/client'
@@ -24,6 +25,7 @@ async function main() {
     skipAmf: flag('--skip-amf'),
     skipJuventus: flag('--skip-juventus'),
     amfSince: amfSinceRaw ? new Date(amfSinceRaw) : undefined,
+    includeSec: flag('--include-sec') || undefined,
   })
 
   console.log(
