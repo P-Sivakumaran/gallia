@@ -30,7 +30,7 @@ Statuses (factual only — not fetch bans):
 | Club | Channel | Terms status | Built |
 |---|---|---|---|
 | Olympique Lyonnais (Eagle Football Group) | info-financiere.gouv.fr (DILA) | CLEARED | Parser + fetcher |
-| Manchester United | SEC EDGAR | CLEARED | Needs Keychain contact; check 6-K/20-F naming |
+| Manchester United | SEC EDGAR | CLEARED | Candidate parser + fetcher, off in scheduled ingest until checked on real filings; `npm run filings:dry-run-sec` |
 | Juventus | juventus.com IR (1Info preferred later) | BLOCKED (terms) | Parser + fetcher (model-first); `npm run filings:dry-run-juventus` |
 | FC Copenhagen (Parken) | Finanstilsynet OAM public API | CLEARED | Parser + fetcher; buyer + profit impact (DKK), fee usually undisclosed |
 | Lazio | 1Info / club site | UNKNOWN / BLOCKED (terms) | No |
@@ -46,5 +46,21 @@ Dry runs: `npm run filings:dry-run -- [portalId] [since]` (AMF or DK); `filings:
 
 1. Lazio IR / CMVM / KAP fetchers (plan M1).
 2. Clear UNKNOWN channels by reading terms in a browser — for the record, not as a stop.
-3. SEC / Manchester United once the contact is in the Keychain.
+3. SEC / Manchester United: run the dry run and read the matched sentences, then switch it on.
+
+## SEC EDGAR setup
+
+SEC requires a contact address in the User-Agent. Gallia reads it at run time from
+`SEC_CONTACT_EMAIL`, or the Keychain:
+
+```bash
+security add-generic-password -a "$USER" -s gallia-sec-contact -w   # type the address at the prompt
+cd backend && npm run filings:dry-run-sec -- 2025-06-01
+```
+
+Without either, the dry run and ingest skip EDGAR and say so. The address goes to SEC hosts only
+and is never written to the database or logs. The parser is written against synthetic excerpts and
+never records a fee. Once the dry run's matches look right, enable ingest with
+`SEC_FILINGS_INGEST=true` or `npm run filings:ingest -- --include-sec`. Only the submissions
+index's recent filings are read.
 4. ESAP when live for one EU machine-readable route.

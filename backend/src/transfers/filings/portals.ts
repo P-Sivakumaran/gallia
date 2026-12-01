@@ -301,7 +301,7 @@ export const LISTED_CLUB_PORTALS: Record<string, PortalInfo> = {
     feesStated: false,
     contractLengthStated: false,
     format: 'HTML',
-    notes: 'Files 6-K (quarterly results, exhibits 99.1) and 20-F. Whether these name individual transfers with fees is not yet verified; parser waits on that check.',
+    notes: 'Files 6-K (quarterly results, exhibits 99.1) and 20-F. Whether these name individual transfers with fees is not yet verified. A candidate parser (secEdgar.ts) states no fees and stays out of scheduled ingest until a dry run confirms it.',
   },
   juventus: {
     id: 'juventus',

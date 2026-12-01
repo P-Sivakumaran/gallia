@@ -4,6 +4,7 @@ import { fetchAmfFacts } from './amfFrance.js'
 import { fetchDkFacts } from './dkOam.js'
 import { fetchJuventusAnnouncements } from './juventus.js'
 import { FILING_CHANNELS, LISTED_CLUB_PORTALS } from './portals.js'
+import { fetchSecFacts } from './secEdgar.js'
 import type { ExtractedTransferFact, FilingAnnouncement, IngestionMatchResult } from './types.js'
 
 /**
@@ -165,6 +166,12 @@ export interface FilingsIngestOptions {
   skipAmf?: boolean
   skipJuventus?: boolean
   skipDk?: boolean
+  /**
+   * Read Manchester United's SEC filings too. Off unless set (or SEC_FILINGS_INGEST=true) until
+   * the parser has been checked against real filings in a dry run.
+   */
+  includeSec?: boolean
+  secSince?: Date
 }
 
 export interface FilingsIngestSummary {
@@ -219,7 +226,8 @@ async function ingestFactBatch(
 }
 
 /**
- * Fetch listed-club filings (AMF + Juventus IR + Copenhagen OAM) and write them through the ledger.
+ * Fetch listed-club filings (AMF + Juventus IR + Copenhagen OAM, and SEC EDGAR when enabled) and
+ * write them through the ledger.
  * Idempotent via transfer dedupeKey / SourcedFact uniqueness. Rate-limited by filings HTTP.
  */
 export async function runListedClubFilingsIngest(
@@ -249,6 +257,12 @@ export async function runListedClubFilingsIngest(
       const { announcements, facts } = await fetchDkFacts(portalId, opts.dkSince ?? yearAgo)
       await ingestFactBatch(db, facts, announcements, summary)
     }
+  }
+
+  if (opts.includeSec ?? process.env.SEC_FILINGS_INGEST === 'true') {
+    const { announcements, facts, skipped } = await fetchSecFacts('manchester_united', opts.secSince ?? yearAgo)
+    if (skipped) console.warn(`[filings] ${skipped}`)
+    await ingestFactBatch(db, facts, announcements, summary)
   }
 
   return summary

@@ -18,6 +18,7 @@
     "filings:dry-run": "tsx src/scripts/dryRunFilings.ts",
     "filings:dry-run-amf": "tsx src/scripts/dryRunAmfFilings.ts",
     "filings:dry-run-juventus": "tsx src/scripts/dryRunJuventusFilings.ts",
+    "filings:dry-run-sec": "tsx src/scripts/dryRunSecFilings.ts",
     "filings:ingest": "tsx src/scripts/ingestFilings.ts"
   },
   "dependencies": {
