@@ -50,7 +50,8 @@ const QUERY_TERMS: Record<Lang, string[]> = {
   de: ['Transfer', 'Wechsel', 'Ablöse'],
   pt: ['transferência', 'contratação', 'reforço'],
 }
-const SOCCER_ONLY: Lang[] = ['en', 'de']
+// German was tried too: the category left 3 articles a day, so German stays unfiltered.
+const SOCCER_ONLY: Lang[] = ['en']
 const MEDIASTACK_TERM: Record<Lang, string> = {
   en: 'transfer', es: 'fichaje', it: 'calciomercato', fr: 'mercato', de: 'Transfer', pt: 'transferência',
 }
@@ -173,7 +174,7 @@ async function snapshotNewsapi(backfill: number) {
     const items: CoverageItem[] = []
     try {
       for (const lang of LANGS) {
-        // "transfer"/"Wechsel" are generic words: without the soccer category, US college
+        // "transfer" is a generic word: without the soccer category, US college
         // "transfer portal" stories filled the English page cap on every day tested.
         const category = SOCCER_ONLY.includes(lang) ? { categoryUri: 'dmoz/Sports/Soccer' } : {}
         items.push(...(await erQuery(apiKey, `newsapi:${EVENT_REGISTRY_LANG[lang]}`, { ...window, ...category, keyword: QUERY_TERMS[lang], lang: EVENT_REGISTRY_LANG[lang] })))
