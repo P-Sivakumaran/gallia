@@ -2,7 +2,7 @@
 
 *Formerly Transfer Rumour Hub. The product name lives in one place: `frontend/src/lib/brand.ts`.*
 
-**No smoke without fire? We check.** Football transfer rumours with a likelihood forecast on every
+Football transfer rumours with a likelihood forecast on every
 claim, the source trail behind it, and a public [scorecard](frontend/src/app/scorecard/page.tsx) that
 checks those forecasts against real outcomes as transfers resolve.
 
