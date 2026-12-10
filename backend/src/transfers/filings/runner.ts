@@ -3,6 +3,7 @@ import { recordContract, recordTransfer, recordUnmatchedFiling } from '../ledger
 import { fetchAmfFacts } from './amfFrance.js'
 import { fetchDkFacts } from './dkOam.js'
 import { fetchJuventusAnnouncements } from './juventus.js'
+import { fetchLazioFacts } from './lazio.js'
 import { FILING_CHANNELS, LISTED_CLUB_PORTALS } from './portals.js'
 import { fetchSecFacts } from './secEdgar.js'
 import type { ExtractedTransferFact, FilingAnnouncement, IngestionMatchResult } from './types.js'
@@ -166,6 +167,9 @@ export interface FilingsIngestOptions {
   skipAmf?: boolean
   skipJuventus?: boolean
   skipDk?: boolean
+  skipLazio?: boolean
+  /** Earliest Lazio release date on 1Info (default: 365 days ago; releases go back to 2018). */
+  lazioSince?: Date
   /**
    * Read Manchester United's SEC filings too. Off unless set (or SEC_FILINGS_INGEST=true) until
    * the parser has been checked against real filings in a dry run.
@@ -226,7 +230,7 @@ async function ingestFactBatch(
 }
 
 /**
- * Fetch listed-club filings (AMF + Juventus IR + Copenhagen OAM, and SEC EDGAR when enabled) and
+ * Fetch listed-club filings (AMF + Juventus IR + Lazio via 1Info + Copenhagen OAM, and SEC EDGAR when enabled) and
  * write them through the ledger.
  * Idempotent via transfer dedupeKey / SourcedFact uniqueness. Rate-limited by filings HTTP.
  */
@@ -248,6 +252,13 @@ export async function runListedClubFilingsIngest(
   if (!opts.skipJuventus) {
     const seasons = opts.juventusSeasons ?? ['season-2026-27', 'season-2025-26']
     const { announcements, facts } = await fetchJuventusAnnouncements(seasons, opts.juventusMaxPages ?? 5)
+    await ingestFactBatch(db, facts, announcements, summary)
+  }
+
+  if (!opts.skipLazio) {
+    const { announcements, facts, failures } = await fetchLazioFacts(opts.lazioSince ?? yearAgo)
+    const ocr = failures.filter((f) => f.error.includes('OCR')).length
+    if (ocr) console.warn(`[filings] lazio: ${ocr} scanned releases skipped (no text layer)`)
     await ingestFactBatch(db, facts, announcements, summary)
   }
 

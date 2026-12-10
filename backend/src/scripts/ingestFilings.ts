@@ -5,6 +5,7 @@
  *   npm run filings:ingest -- --skip-juventus
  *   npm run filings:ingest -- --include-sec
  *   npm run filings:ingest -- --amf-since 2025-06-01
+ *   npm run filings:ingest -- --lazio-since 2018-01-01   (full Lazio backfill)
  */
 import { PrismaClient } from '@prisma/client'
 import { runListedClubFilingsIngest } from '../transfers/filings/runner.js'
@@ -21,9 +22,12 @@ function argValue(name: string): string | undefined {
 async function main() {
   const db = new PrismaClient()
   const amfSinceRaw = argValue('--amf-since')
+  const lazioSinceRaw = argValue('--lazio-since')
   const summary = await runListedClubFilingsIngest(db, {
     skipAmf: flag('--skip-amf'),
     skipJuventus: flag('--skip-juventus'),
+    skipLazio: flag('--skip-lazio'),
+    lazioSince: lazioSinceRaw ? new Date(lazioSinceRaw) : undefined,
     amfSince: amfSinceRaw ? new Date(amfSinceRaw) : undefined,
     includeSec: flag('--include-sec') || undefined,
   })

@@ -46,20 +46,25 @@ export interface FilingFetchOptions {
   headers?: Record<string, string>
   /** POST this JSON body (for search APIs); GET otherwise. */
   jsonBody?: unknown
+  /** POST this url-encoded form body (for DataTables-style list APIs). */
+  formBody?: string
 }
 
 export async function fetchFiling(channelId: string, url: string, opts: FilingFetchOptions = {}): Promise<Response> {
   assertFetchAllowed(channelId, url)
   await waitTurn(new URL(url).host, opts.minGapMs ?? DEFAULT_GAP_MS)
+  const isJson = opts.jsonBody !== undefined
+  const isForm = !isJson && opts.formBody !== undefined
   const res = await fetch(url, {
-    method: opts.jsonBody !== undefined ? 'POST' : 'GET',
+    method: isJson || isForm ? 'POST' : 'GET',
     headers: {
       'User-Agent': opts.userAgent ?? FILINGS_USER_AGENT,
       ...(opts.accept ? { Accept: opts.accept } : {}),
-      ...(opts.jsonBody !== undefined ? { 'Content-Type': 'application/json' } : {}),
+      ...(isJson ? { 'Content-Type': 'application/json' } : {}),
+      ...(isForm ? { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' } : {}),
       ...(opts.headers ?? {}),
     },
-    body: opts.jsonBody !== undefined ? JSON.stringify(opts.jsonBody) : undefined,
+    body: isJson ? JSON.stringify(opts.jsonBody) : isForm ? opts.formBody : undefined,
     redirect: 'manual',
   })
   if (res.status >= 300 && res.status < 400) {
