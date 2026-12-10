@@ -30,14 +30,14 @@ You need Node.js 20 or later, PostgreSQL, and Redis.
 git clone https://github.com/P-Sivakumaran/gallia.git
 cd gallia
 npm install
-cp backend/.env.example backend/.env       # set DATABASE_URL
+cp backend/.env.example backend/.env       # set DATABASE_URL and MIGRATE_DATABASE_URL
 cp frontend/.env.example frontend/.env.local
-npm run migrate
+(cd backend && DATABASE_URL="$(grep ^MIGRATE_DATABASE_URL .env | cut -d= -f2- | tr -d '"')" npx prisma migrate dev)
 npm run seed
 npm run dev
 ```
 
-The desk opens at http://localhost:3000, and the API runs at http://localhost:3001. Without a `SPORTMONKS_API_KEY`, ingestion uses stub rumours, so it runs with no keys at all.
+The desk opens at http://localhost:3000, and the API runs at http://localhost:3001. Migrations run as a role that can change the schema, and the app runs as one that can't: `backend/prisma/roles.sql` sets that up. Without a `SPORTMONKS_API_KEY`, ingestion uses stub rumours, so it runs with no keys at all.
 
 The optional scoring service is in `ml-service/`. [Development notes](docs/development.md) cover it, and how the backend falls back to the heuristic when it's off.
 
