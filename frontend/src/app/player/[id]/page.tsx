@@ -6,6 +6,7 @@ import { RumourRowsPanel } from '@/components/desk/RumourLedger'
 import PlayerAgents from '@/components/desk/PlayerAgents'
 import PlayerCard from '@/components/desk/PlayerCard'
 import SeasonStatsTable from '@/components/desk/SeasonStatsTable'
+import { PlayerContracts, PlayerTransfers } from '@/components/desk/TransferLedger'
 import { formatMillions, toMillions } from '@/lib/format'
 import { splitRumoursByOpenness } from '@/lib/rumourStatus'
 
@@ -15,9 +16,11 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
   const player = await api.players.get(id).catch(() => null)
   if (!player) notFound()
 
-  const [agents, footballData] = await Promise.all([
+  const [agents, footballData, transfers, contracts] = await Promise.all([
     api.players.agents(id).catch(() => []),
     api.football.player(id).catch(() => null),
+    api.players.transfers(id).catch(() => []),
+    api.players.contracts(id).catch(() => []),
   ])
 
   const contractEnd = player.contractEnd
@@ -96,6 +99,8 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
           playerName={player.name}
         />
         <SeasonStatsTable seasons={seasons} />
+        <PlayerTransfers rows={transfers} />
+        <PlayerContracts rows={contracts} />
         <PlayerAgents playerId={id} initialLinks={agents} />
         <RumourRowsPanel
           id="open-rumours"

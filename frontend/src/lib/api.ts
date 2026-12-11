@@ -1,4 +1,7 @@
 import type {
+  ContractRow,
+  TransferRow,
+  ClubTransferWindow,
   AdminReviewItem,
   AdminRumour,
   AdminSource,
@@ -126,10 +129,13 @@ export const api = {
     get: (id: number) => get<Player & { rumours: Rumour[] }>(`/players/${id}`),
     search: (q: string) => get<Player[]>('/players/search', { q }),
     agents: (id: number) => get<PlayerAgentLink[]>(`/players/${id}/agents`),
+    transfers: (id: number) => get<TransferRow[]>(`/players/${id}/transfers`),
+    contracts: (id: number) => get<ContractRow[]>(`/players/${id}/contracts`),
   },
   clubs: {
     list: (league?: string) => get<Club[]>('/clubs', league ? { league } : undefined),
     get: (id: number) => get<ClubDetail>(`/clubs/${id}`),
+    transfers: (id: number) => get<ClubTransferWindow[]>(`/clubs/${id}/transfers`),
   },
   football: {
     competitions: () => get<{ source: string; competitions: FootballCompetition[] }>('/football/competitions'),
