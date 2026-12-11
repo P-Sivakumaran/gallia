@@ -332,7 +332,8 @@ export const LISTED_CLUB_PORTALS: Record<string, PortalInfo> = {
     feesStated: true,
     contractLengthStated: true,
     format: 'PDF',
-    notes: 'Club site bans scraping with a penalty clause.',
+    notes:
+      'Club site bans scraping with a penalty clause, so Gallia reads the same releases from 1Info (issuer ndg 225). Per-player "operazioni di mercato" releases run from 2018 to 2025 with fee, instalments, bonuses and sell-on. Most from 2021 on are scanned images and need OCR. npm run filings:dry-run-lazio.',
   },
   kap_turkey: {
     id: 'kap_turkey',
