@@ -85,7 +85,7 @@ The options:
 
 **Tools:**
 - **Scrapling / Crawl4AI:** use for modeling coverage; prefer regulator OAMs; club sites allowed under model-first policy (see transfer-filing-portals.md).
-- **Hallmark and Galaxy:** the pages.
+- **Hallmark:** the pages.
 - **Hugging Face models:** optional, for fee and contract extraction alongside the LLM claim extraction.
 - **crosswalk:** tasks, review hand-offs and digests.
 
