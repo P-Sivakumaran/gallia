@@ -608,3 +608,50 @@ export interface MatchResponse {
   detail: MatchDetailPayload | null
 }
 
+
+// Transfer ledger pages (backend/src/transfers/pages.ts). Provider market values are never included.
+export interface TransferCitation {
+  source: string
+  sourceUrl: string | null
+  licence: string
+  retrievedAt: string
+  /** Credit line the licence requires, e.g. DILA for French AMF facts. */
+  credit: string | null
+}
+
+export interface TransferRow {
+  id: number
+  date: string | null
+  datePrecision: string
+  type: string
+  feeAmount: number | null
+  feeCurrency: string | null
+  feeStatus: string
+  source: string
+  confidence: number
+  from: { clubId: number | null; name: string | null }
+  to: { clubId: number | null; name: string | null }
+  player: { id: number; name: string }
+  citations: TransferCitation[]
+}
+
+export interface ContractRow {
+  id: number
+  clubId: number | null
+  clubName: string | null
+  expiresOn: string
+  signedOn: string | null
+  source: string
+  observedAt: string
+  current: boolean
+}
+
+export interface ClubTransferWindow {
+  key: string
+  label: string
+  arrivals: TransferRow[]
+  departures: TransferRow[]
+  spent: number | null
+  received: number | null
+  unknownFees: number
+}
