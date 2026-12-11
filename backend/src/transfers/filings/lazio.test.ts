@@ -130,9 +130,92 @@ describe('parseLazioReleaseText on real releases', () => {
     const felipe = facts.find((f) => f.playerName.startsWith('Felipe Anderson'))
     expect(felipe?.direction).toBe('disposal')
     expect(felipe?.feeAmount).toBe(31_000_000)
+    expect(felipe?.counterpartyName).toBe('F.C. West Ham United')
+    const acerbi = facts.find((f) => f.playerName.startsWith('Francesco Acerbi'))
+    expect(acerbi?.counterpartyName).toBe('U.S. Sassuolo')
   })
 
   it('returns nothing for text without a player', () => {
     expect(parseLazioReleaseText('Comunicato stampa post Assemblea')).toEqual([])
+  })
+
+  it('drops a nationality adjective in front of the other club', () => {
+    const loan = parseLazioReleaseText(
+      'Formello, 1 settembre 2024. La S.S. Lazio S.p.A. comunica di aver ceduto a titolo temporaneo il contratto del calciatore Vedat Muriqi al club spagnolo RCD Mallorca. La cessione temporanea prevede un corrispettivo di Euro 500.000,00. Il club ha il diritto di opzione per Euro 12.000.000,00.',
+      'Comunicato stampa operazioni di mercato Vedat Muriqi',
+      new Date('2024-09-01')
+    )
+    expect(loan).toHaveLength(1)
+    expect(loan[0].counterpartyName).toBe('RCD Mallorca')
+    expect(loan[0].isLoan).toBe(true)
+    expect(loan[0].loanOptionOrObligation).toBe('option')
+    expect(loan[0].feeAmount).toBe(500_000)
+
+    const buy = parseLazioReleaseText(
+      'Formello, 1 luglio 2023. La S.S. Lazio S.p.A. comunica di aver acquisito a titolo definitivo i diritti alle prestazioni sportive del calciatore Filip Kamenovic, proveniente dal club serbo FK Partizan, a fronte di un importo fisso pari a Euro 3.000.000,00.',
+      'Comunicato stampa operazioni di mercato Filip Kamenovic',
+      new Date('2023-07-01')
+    )
+    expect(buy[0].counterpartyName).toBe('FK Partizan')
+    expect(buy[0].direction).toBe('acquisition')
+    expect(buy[0].feeAmount).toBe(3_000_000)
+  })
+
+  it('stops the club at the next sentence, and reads a variable bonus on a free signing', () => {
+    const [f] = parseLazioReleaseText(
+      "Formello, 04 febbraio 2025. La S.S. Lazio S.p.A. comunica di aver acquisito definitivamente il contratto di lavoro del calciatore Oliver Provstgaard Nielsen, proveniente dal club danese BK Vejle. V'acquisizione definitiva é gratuita e prevede un corrispettivo variabile di Euro 4.000.000,00 al verificarsi di particolari condizioni sportive.",
+      'Comunicato stampa operazioni di mercato',
+      new Date('2025-02-04')
+    )
+    expect(f.playerName).toBe('Oliver Provstgaard Nielsen')
+    expect(f.counterpartyName).toBe('BK Vejle')
+    expect(f.feeStatus).toBe('free')
+    expect(f.feeAmount).toBe(0)
+    expect(f.addOnsAmount).toBe(4_000_000)
+  })
+
+  it('reads a buy option written as diritto di acquisire, and a club after alla', () => {
+    const [loan] = parseLazioReleaseText(
+      'Formello, 01 febbraio 2022. La S.S. Lazio S.p.A. comunica di aver ceduto a titolo temporaneo i diritti alle prestazioni sportive del calciatore Muriqi Vedat al club spagnolo RCD Mallorca. La cessione temporanea prevede un corrispettivo di Euro 500.000,00. Il club RCD Mallorca ha il diritto di acquisire definitivamente i diritti per un corrispettivo pari ad Euro 12.000.000,00.',
+      'Muriqi Vedat',
+      new Date('2022-02-01')
+    )
+    expect(loan.counterpartyName).toBe('RCD Mallorca')
+    expect(loan.isLoan).toBe(true)
+    expect(loan.loanOptionOrObligation).toBe('option')
+    expect(loan.feeAmount).toBe(500_000)
+
+    const [genoa] = parseLazioReleaseText(
+      'Formello, 31 agosto 2021. La S.S. Lazio S.p.A. comunica di aver ceduto a titolo definitivo i diritti alle prestazioni sportive del calciatore Caicedo Corozo Felipe Salvador alla C.F.C. Genoa per un corrispettivo variabile pari ad un importo massimo di Euro 2.000.000,00.',
+      'Caicedo',
+      new Date('2021-08-31')
+    )
+    expect(genoa.playerName).toBe('Caicedo Corozo Felipe Salvador')
+    expect(genoa.counterpartyName).toBe('C.F.C. Genoa')
+    expect(genoa.feeAmount).toBe(2_000_000)
+  })
+
+  it('reads a window round-up as one fact per named player', () => {
+    const facts = parseLazioReleaseText(
+      'Formello, 02 settembre 2024. La S.S. Lazio S.p.A. comunica di aver ceduto i contratti di lavoro dei seguenti calciatori: Luis Alberto Romero Anconchel, ceduto definitivamente al club qatarino Al Duhail SC. La cessione definitiva prevede un corrispettivo di Euro 10.500.000,00. Cancellieri Matteo, ceduto temporaneamente al Parma FC. La cessione temporanea prevede un corrispettivo di Euro 1.200.000,00. Loum Tchaouna, contratto di lavoro acquisito definitivamente dalla U.S. Salernitana Srl. L’acquisizione definitiva prevede un corrispettivo di Euro 9.760.000,00. Dele-Bashiru Oluwafisayo Faruq, contratto di lavoro acquisito temporaneamente con obbligo di acquisizione definitiva, dalla Hatayspor Club Association. L’acquisizione temporanea prevede un corrispettivo di Euro 2.000.000,00. Il calciatore ha sottoscritto un contratto di lavoro quadriennale.',
+      'periodo dei trasferimenti',
+      new Date('2024-09-02')
+    )
+    expect(facts.map((f) => f.playerName)).toEqual([
+      'Luis Alberto Romero Anconchel',
+      'Cancellieri Matteo',
+      'Loum Tchaouna',
+      'Dele-Bashiru Oluwafisayo Faruq',
+    ])
+    expect(facts[0].counterpartyName).toBe('Al Duhail SC')
+    expect(facts[0].feeAmount).toBe(10_500_000)
+    expect(facts[0].direction).toBe('disposal')
+    expect(facts[1].counterpartyName).toBe('Parma FC')
+    expect(facts[1].isLoan).toBe(true)
+    expect(facts[2].counterpartyName).toBe('U.S. Salernitana Srl')
+    expect(facts[2].direction).toBe('acquisition')
+    expect(facts[2].feeAmount).toBe(9_760_000)
+    expect(facts[3].counterpartyName).toBe('Hatayspor Club Association')
+    expect(facts[3].loanOptionOrObligation).toBe('obligation')
   })
 })

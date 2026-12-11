@@ -15,8 +15,9 @@ import type {
  * same regulated releases as PDFs, one per player since mid-2019, with the fee, instalments,
  * bonuses and sell-on terms.
  *
- * Most releases from 2021 on are scanned images with no text layer. Those come back as
- * failures marked for OCR; nothing is guessed from their titles.
+ * Most releases from 2021 on are scanned images with no text layer. Scheduled ingest
+ * reports those as failures and does not OCR them (that needs macOS Quick Look and
+ * Tesseract). `npm run filings:ocr-lazio` is the one-off backfill for the scans.
  */
 export const LAZIO_PORTAL_ID = 'lazio'
 export const LAZIO_CHANNEL = '1info'
@@ -143,11 +144,30 @@ const DATE = String.raw`(\d{1,2}\/\d{1,2}\/\d{4}|\d{1,2}\s+[a-zà-ù]+\s+\d{4})`
 // ---------------------------------------------------------------------------
 // Parser
 
-const PLAYER_STOP = String.raw`(?=\s*[,:.]|\s+(?:al|dal|a favore|proveniente|il cui|ex art)\b)`
-const CLUB_STOP = String.raw`(?=,|\s+affiliato|\s+a fronte|\s+per un|\s+partecipante|\.\s+(?:La|Il|Lo|Le|Ulteriori|E[’']|Si|[A-Z][\w ]{0,20} ha)\b|\.?$)`
+const PLAYER_STOP = String.raw`(?=\s*[,:.]|\s+(?:alla|al|dal|a favore|proveniente|il cui|ex art)\b)`
+// A period ends the club, except "S.P.A.L. Srl" (the next word is the suffix) and
+// "U.S. Salernitana" / "F.C. Girondins" (the period belongs to the initialism).
+const CLUB_SUFFIX = String.raw`Srl|Spa|SpA|S\.r\.l|S\.p\.A|Sas`
+const CLUB_INITIAL = String.raw`(?<!U\.S)(?<!U\.D)(?<!A\.C)(?<!F\.C)(?<!S\.S)(?<!S\.P)(?<!C\.F)`
+const CLUB_STOP = String.raw`(?=,|\s+affiliat[oa]|\s+a fronte|\s+per un|\s+partecipante|${CLUB_INITIAL}\.\s+(?!${CLUB_SUFFIX}\b)|\.?$)`
+
+/** Shorter than this, the PDF has no usable text layer and the backfill OCRs it. */
+export const LAZIO_TEXT_LAYER_MIN = 40
+
+/**
+ * Lazio writes the other club as "club spagnolo RCD Mallorca" or "club Saudita Al Hilal".
+ * The adjective is not part of the name. Masculine, because "club" is masculine.
+ */
+const CLUB_NATIONALITY =
+  /^(?:saudita|spagnolo|francese|inglese|tedesco|portoghese|olandese|belga|turco|greco|serbo|croato|brasiliano|argentino|uruguaiano|svizzero|austriaco|danese|svedese|norvegese|polacco|rumeno|ungherese|russo|ucraino|americano|statunitense|messicano|marocchino|algerino|tunisino|egiziano|nigeriano|senegalese|ivoriano|ghanese|camerunese|qatariota|qatarino|emiratino)\s+/i
 
 function clean(name: string): string {
   return name.replace(/\s+/g, ' ').replace(/[\s,.;:–-]+$/, '').trim()
+}
+
+function clubName(raw: string): string | null {
+  const name = clean(raw.replace(CLUB_NATIONALITY, ''))
+  return name.length >= 2 ? name : null
 }
 
 /**
@@ -162,18 +182,44 @@ export function parseLazioReleaseText(
   sourceUrl = ''
 ): ExtractedTransferFact[] {
   const text = normalizeLazioText(rawText)
-  if (!/calciatore/i.test(text)) return []
+  // "calciatori" is not a substring of the singular, so match the shared stem.
+  if (!/calciator/i.test(text)) return []
 
   const releaseDateMatch = text.match(new RegExp(`Formello,?\\s+${DATE}`, 'i'))
   const releaseDate = releaseDateMatch ? parseItalianDate(releaseDateMatch[1]) : null
 
+  if (/seguenti calciatori/i.test(text)) {
+    return parseRoundup(text, title, publishedAt, sourceUrl, releaseDate)
+  }
+
   const segments = text
     .split(/(?=\b(?:Acquisto|Cessione) a titolo\b)/)
-    .filter((s) => /calciatore/i.test(s))
+    .filter((s) => /calciator/i.test(s))
 
   const facts: ExtractedTransferFact[] = []
   for (const seg of segments) {
     const fact = parseSegment(seg, title, publishedAt, sourceUrl, releaseDate)
+    if (fact) facts.push(fact)
+  }
+  return facts
+}
+
+/** A window round-up lists "Name, ceduto…" and "Name, contratto di lavoro acquisito…" with no "calciatore" before each name. */
+function parseRoundup(
+  text: string,
+  title: string,
+  publishedAt: Date,
+  sourceUrl: string,
+  releaseDate: Date | null
+): ExtractedTransferFact[] {
+  const name = String.raw`[\p{Lu}][\p{L}'’]+(?:-[\p{Lu}][\p{L}'’]+)?`
+  const re = new RegExp(String.raw`(${name}(?:\s+${name}){0,6}),\s+(?:ceduto|contratto di lavoro acquisito)\b`, 'gu')
+  const marks = [...text.matchAll(re)]
+  const facts: ExtractedTransferFact[] = []
+  for (let i = 0; i < marks.length; i++) {
+    const start = marks[i].index ?? 0
+    const end = i + 1 < marks.length ? (marks[i + 1].index ?? text.length) : text.length
+    const fact = parseSegment(`calciatore ${text.slice(start, end)}`, title, publishedAt, sourceUrl, releaseDate)
     if (fact) facts.push(fact)
   }
   return facts
@@ -186,7 +232,7 @@ function parseSegment(
   sourceUrl: string,
   releaseDate: Date | null
 ): ExtractedTransferFact | null {
-  const playerMatch = seg.match(new RegExp(String.raw`calciatore:?\s+([\p{L}'’ ]+?)${PLAYER_STOP}`, 'u'))
+  const playerMatch = seg.match(new RegExp(String.raw`calciatore:?\s+([\p{L}'’ -]+?)${PLAYER_STOP}`, 'u'))
   const playerName = playerMatch ? clean(playerMatch[1]) : ''
   if (playerName.length < 3) return null
 
@@ -205,11 +251,16 @@ function parseSegment(
   let loanOptionOrObligation: LoanOptionOrObligation = 'none'
   if (isLoan) {
     if (/obbligo\s*di\s*(?:acquisizione|riscatto)/i.test(seg)) loanOptionOrObligation = 'obligation'
-    else if (/diritto di opzione|con opzione|diritto di (?:convertire|riscatto)/i.test(seg)) loanOptionOrObligation = 'option'
+    else if (/diritto di opzione|con opzione|diritto di (?:convertire|riscatto|acquisire)/i.test(seg)) loanOptionOrObligation = 'option'
   }
 
-  const counterpartyMatch = seg.match(new RegExp(String.raw`(?:dal|al|a favore del) club\s+(?:Saudita\s+)?(.+?)${CLUB_STOP}`, 'u'))
-  const counterpartyName = counterpartyMatch ? clean(counterpartyMatch[1]) : null
+  const counterpartyMatch = seg.match(
+    new RegExp(
+      String.raw`(?:(?:dal|al|a favore del)\s+club\s+|(?:a favore del|dalla|alla|al)\s+(?=\p{Lu}))(.+?)${CLUB_STOP}`,
+      'u'
+    )
+  )
+  const counterpartyName = counterpartyMatch ? clubName(counterpartyMatch[1]) : null
 
   let feeAmount: number | null = null
   let feeStatus: FeeStatus = 'unknown'
@@ -225,7 +276,9 @@ function parseSegment(
   const instalments = inst ? inst[0] : null
   const instalmentYears = inst ? (NUMBER_WORDS[inst[1].toLowerCase()] ?? parseInt(inst[1], 10)) : null
 
-  const addOnsAmount = amountAfter(seg, /(?:fino ad un|per un|totale) massimo di/i, 40)
+  const addOnsAmount =
+    amountAfter(seg, /(?:fino ad un|per un|totale) massimo di/i, 40) ??
+    amountAfter(seg, /corrispettivo variabile/i, 80)
 
   const sellOn = seg.match(/(?:pari al|del)\s+(\d{1,2})\s*%[^.]*?(?:futura|eventuale)/i)
   const sellOnPercent = sellOn ? parseInt(sellOn[1], 10) : null
@@ -314,7 +367,7 @@ export async function fetchLazioFacts(since: Date): Promise<LazioFetchResult> {
       continue
     }
     announcements.push({ portal: LAZIO_PORTAL_ID, sourceUrl: pdfUrl, publishedAt, title, rawText, pdfUrl })
-    if (rawText.trim().length < 40) {
+    if (rawText.trim().length < LAZIO_TEXT_LAYER_MIN) {
       failures.push({ title, error: 'scanned PDF with no text layer; needs OCR' })
       continue
     }

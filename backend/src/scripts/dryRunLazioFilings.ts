@@ -28,6 +28,7 @@ async function main() {
       `| ${day(f.effectiveDate ?? f.publishedAt)} | ${f.playerName} | ${f.counterpartyName ?? '-'} | ${f.direction} | ${f.transferType}${f.isLoan ? ` (${f.loanOptionOrObligation})` : ''} | ${eur(f.feeAmount)} | ${f.instalmentYears ?? '-'} | ${eur(f.addOnsAmount)} | ${f.sellOnPercent != null ? `${f.sellOnPercent}%` : '-'} | ${day(f.contractExpiresOn)} |`
     )
   }
+  if (ocr.length) console.log(`\n${ocr.length} scans are left for: npm run filings:ocr-lazio`)
   if (failures.length) {
     console.log('\nNot parsed:')
     for (const x of failures) console.log(`- ${x.title}: ${x.error}`)
