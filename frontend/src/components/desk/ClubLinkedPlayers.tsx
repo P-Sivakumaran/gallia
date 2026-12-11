@@ -4,7 +4,9 @@ import { formatMillions, toMillions } from '@/lib/format'
 
 export function sortLinkedPlayers(players: Player[]): Player[] {
   return [...players].sort((a, b) => {
-    const pos = a.position.localeCompare(b.position)
+    // Players imported from Wikidata may have no position yet: list them last.
+    if (!a.position !== !b.position) return a.position ? -1 : 1
+    const pos = (a.position ?? '').localeCompare(b.position ?? '')
     if (pos !== 0) return pos
     return a.name.localeCompare(b.name)
   })
@@ -53,7 +55,7 @@ export default function ClubLinkedPlayers({ players }: { players: Player[] }) {
                         {p.name}
                       </Link>
                     </td>
-                    <td>{p.position}</td>
+                    <td>{p.position ?? '—'}</td>
                     <td className="num">{p.age ?? '—'}</td>
                     <td>{p.nationality ?? '—'}</td>
                     <td className="num">

@@ -16,6 +16,12 @@ const base: Player = {
 }
 
 describe('sortLinkedPlayers', () => {
+  it('lists players without a position last instead of throwing', () => {
+    const noPosition = { ...base, id: 9, name: 'Wiki Import', position: null } as unknown as Player
+    const sorted = sortLinkedPlayers([noPosition, { ...base, id: 2, name: 'Zoe Mid', position: 'CM' }])
+    expect(sorted.map((p) => p.id)).toEqual([2, 9])
+  })
+
   it('sorts by position then name', () => {
     const sorted = sortLinkedPlayers([
       { ...base, id: 2, name: 'Zoe Mid', position: 'CM' },
