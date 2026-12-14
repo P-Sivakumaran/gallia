@@ -24,7 +24,7 @@ import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, write
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import Parser from 'rss-parser'
-import { RSS_FEEDS } from '../ingestion/sources/rss.js'
+import { DIRECT_FEEDS, RSS_FEEDS } from '../ingestion/sources/rss.js'
 import {
   EVENT_REGISTRY_LANG,
   LANGS,
@@ -89,10 +89,11 @@ function log(msg: string) {
 async function snapshotRss(today: string) {
   const parser = new Parser({ timeout: 15_000, customFields: { item: [['source', 'source', { keepArray: true }]] } })
   const items: CoverageItem[] = []
-  for (const feed of RSS_FEEDS) {
+  const feeds: Array<{ url: string; name: string; lang?: Lang }> = [...RSS_FEEDS, ...DIRECT_FEEDS]
+  for (const feed of feeds) {
     try {
       const parsed = await parser.parseURL(feed.url)
-      const lang = feed.name.includes('Équipe') ? 'fr' : 'en'
+      const lang = feed.lang ?? (feed.name.includes('Équipe') ? 'fr' : 'en')
       for (const it of parsed.items ?? []) {
         // Google News: <source url="https://www.skysports.com">Sky Sports</source>
         const src = (it as { source?: Array<{ $?: { url?: string } }> }).source
@@ -112,7 +113,7 @@ async function snapshotRss(today: string) {
     }
   }
   write(today, 'rss', items)
-  log(`rss: ${items.length} items from ${RSS_FEEDS.length} feeds`)
+  log(`rss: ${items.length} items from ${feeds.length} feeds`)
 }
 
 // ---------------------------------------------------------------- NewsAPI.ai

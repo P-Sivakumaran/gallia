@@ -141,3 +141,19 @@ export const RSS_FEEDS: Array<{ url: string; name: string; defaultReliability: n
   // Reddit feeds removed 2026-11-25: anonymous RSS now returns 403/429 (and
   // Reddit's terms want OAuth API access for automated use).
 ]
+
+/**
+ * Non-English direct publisher feeds, verified live 2026-12-15. Used by the
+ * Phase A2 coverage harness only: production's isTransferRelated() is English
+ * plus "mercato", so these stay out of RSS_FEEDS until the comparison shows
+ * they earn a place and the keyword filter is made multilingual.
+ * AS, Kicker and A Bola publish no transfer-only feed, so theirs are general
+ * football/news feeds and the harness's per-language term filter does the cut.
+ */
+export const DIRECT_FEEDS: Array<{ url: string; name: string; lang: 'es' | 'it' | 'de' | 'pt' }> = [
+  { url: 'https://e00-marca.uecdn.es/rss/futbol/mercado-fichajes.xml', name: 'Marca Fichajes', lang: 'es' },
+  { url: 'https://feeds.as.com/mrss-s/pages/as/site/as.com/section/futbol/subsection/primera/', name: 'AS Primera', lang: 'es' },
+  { url: 'https://www.gazzetta.it/dynamic-feed/rss/section/Calciomercato.xml', name: 'Gazzetta Calciomercato', lang: 'it' },
+  { url: 'https://newsfeed.kicker.de/news/aktuell', name: 'Kicker Aktuell', lang: 'de' },
+  { url: 'https://www.abola.pt/rss-articles.xml', name: 'A Bola Artigos', lang: 'pt' },
+]
