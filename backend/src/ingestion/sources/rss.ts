@@ -147,13 +147,16 @@ export const RSS_FEEDS: Array<{ url: string; name: string; defaultReliability: n
  * Phase A2 coverage harness only: production's isTransferRelated() is English
  * plus "mercato", so these stay out of RSS_FEEDS until the comparison shows
  * they earn a place and the keyword filter is made multilingual.
- * AS, Kicker and A Bola publish no transfer-only feed, so theirs are general
- * football/news feeds and the harness's per-language term filter does the cut.
+ * AS, Kicker, Bild and A Bola publish no transfer-only feed, so theirs are
+ * general football/news feeds (Bild: all topics) and the harness's per-language term filter does the cut.
  */
 export const DIRECT_FEEDS: Array<{ url: string; name: string; lang: 'es' | 'it' | 'de' | 'pt' }> = [
   { url: 'https://e00-marca.uecdn.es/rss/futbol/mercado-fichajes.xml', name: 'Marca Fichajes', lang: 'es' },
   { url: 'https://feeds.as.com/mrss-s/pages/as/site/as.com/section/futbol/subsection/primera/', name: 'AS Primera', lang: 'es' },
   { url: 'https://www.gazzetta.it/dynamic-feed/rss/section/Calciomercato.xml', name: 'Gazzetta Calciomercato', lang: 'it' },
+  { url: 'https://www.corrieredellosport.it/rss/calcio/calcio-mercato', name: 'Corriere dello Sport Calcio Mercato', lang: 'it' },
   { url: 'https://newsfeed.kicker.de/news/aktuell', name: 'Kicker Aktuell', lang: 'de' },
+  { url: 'https://www.bild.de/rssfeeds/rss3-20745882,feed=alles.bild.html', name: 'Bild Alles', lang: 'de' },
   { url: 'https://www.abola.pt/rss-articles.xml', name: 'A Bola Artigos', lang: 'pt' },
 ]
+// Record (record.pt) publishes no discoverable RSS feed as of 2026-12-15.

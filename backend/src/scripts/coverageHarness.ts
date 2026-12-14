@@ -68,6 +68,12 @@ function keychain(service: string): string | null {
   }
 }
 
+function validIso(raw: string | undefined): string | null {
+  if (!raw) return null
+  const d = new Date(raw)
+  return Number.isNaN(d.getTime()) ? null : d.toISOString()
+}
+
 const day = (d: Date) => d.toISOString().slice(0, 10)
 const dayDir = (d: string) => join(DIR, d)
 
@@ -105,7 +111,8 @@ async function snapshotRss(today: string) {
           url: it.link ?? '',
           host: hostOf(srcUrl) ?? hostOf(it.link),
           lang,
-          publishedAt: it.pubDate ? new Date(it.pubDate).toISOString() : new Date().toISOString(),
+          // Some feeds (Bild) carry unparseable dates: one bad item must not drop the feed.
+          publishedAt: validIso(it.pubDate) ?? new Date().toISOString(),
         })
       }
     } catch (err) {
